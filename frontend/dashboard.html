@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SiloMonitor</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="logo">
+                <h2>🌾 SiloMonitor</h2>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item active" data-page="dashboard">
+                    <span>📊 Dashboard</span>
+                </li>
+                <li class="nav-item" data-page="silos">
+                    <span>🏢 Gerenciar Silos</span>
+                </li>
+                <li class="nav-item" data-page="users">
+                    <span>👥 Gerenciar Usuários</span>
+                </li>
+                <li class="nav-item" data-page="reports">
+                    <span>📈 Relatórios</span>
+                </li>
+                <li class="nav-item" data-page="backup">
+                    <span>💾 Backup</span>
+                </li>
+                <li class="nav-item" data-page="settings">
+                    <span>⚙️ Configurações</span>
+                </li>
+            </ul>
+            
+            <div class="user-menu">
+                <div class="user-info">
+                    <span id="userName">Usuário</span>
+                    <span id="userRole">Perfil</span>
+                </div>
+                <button id="logoutBtn" class="btn-logout">🚪 Sair</button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="content-header">
+                <h1 id="pageTitle">Dashboard de Monitoramento</h1>
+                <div class="header-actions">
+                    <span id="currentTime"></span>
+                    <button id="refreshBtn" class="btn-primary">🔄 Atualizar</button>
+                </div>
+            </header>
+
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page active">
+                <div class="status-cards">
+                    <div class="status-card">
+                        <div class="card-icon">🌡️</div>
+                        <div class="card-content">
+                            <h3>Temperatura</h3>
+                            <span class="card-value" id="currentTemp">--°C</span>
+                            <span class="card-status" id="tempStatus">--</span>
+                        </div>
+                    </div>
+                    
+                    <div class="status-card">
+                        <div class="card-icon">💧</div>
+                        <div class="card-content">
+                            <h3>Umidade</h3>
+                            <span class="card-value" id="currentHumidity">--%</span>
+                            <span class="card-status" id="humidityStatus">--</span>
+                        </div>
+                    </div>
+                    
+                    <div class="status-card">
+                        <div class="card-icon">📡</div>
+                        <div class="card-content">
+                            <h3>Status Sensor</h3>
+                            <span class="card-value" id="sensorStatus">--</span>
+                            <span class="card-status" id="lastUpdate">--</span>
+                        </div>
+                    </div>
+
+                    <div class="status-card">
+                        <div class="card-icon">🏢</div>
+                        <div class="card-content">
+                            <h3>Silos Ativos</h3>
+                            <span class="card-value" id="activeSilos">--</span>
+                            <span class="card-status" id="silosStatus">Total</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3>Temperatura (Últimas 24h)</h3>
+                        <canvas id="temperatureChart"></canvas>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <h3>Umidade (Últimas 24h)</h3>
+                        <canvas id="humidityChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="data-table">
+                    <div class="table-header">
+                        <h3>Histórico de Leituras</h3>
+                        <div>
+                            <select id="timeRange">
+                                <option value="1">Última 1h</option>
+                                <option value="6">Últimas 6h</option>
+                                <option value="24" selected>Últimas 24h</option>
+                                <option value="168">Última semana</option>
+                            </select>
+                            <button class="btn-primary" id="exportBtn">📥 Exportar CSV</button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data/Hora</th>
+                                    <th>Temperatura (°C)</th>
+                                    <th>Umidade (%)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="readingsTable">
+                                <tr><td colspan="4" class="no-data">Carregando dados...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Silos Management Page -->
+            <div id="silos-page" class="page">
+                <div class="page-header">
+                    <h2>Gerenciamento de Silos</h2>
+                    <button class="btn-primary" id="addSiloBtn">➕ Adicionar Silo</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Capacidade (ton)</th>
+                                <th>Sensor ID</th>
+                                <th>Localização</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="silosTable">
+                            <tr><td colspan="6" class="no-data">Carregando silos...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Users Management Page -->
+            <div id="users-page" class="page">
+                <div class="page-header">
+                    <h2>Gerenciamento de Usuários</h2>
+                    <button class="btn-primary" id="addUserBtn">➕ Adicionar Usuário</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Email</th>
+                                <th>Perfil</th>
+                                <th>Status</th>
+                                <th>Data Criação</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTable">
+                            <tr><td colspan="6" class="no-data">Carregando usuários...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports Page -->
+            <div id="reports-page" class="page">
+                <div class="page-header">
+                    <h2>Relatórios e Analytics</h2>
+                    <div>
+                        <select id="reportType">
+                            <option value="daily">Diário</option>
+                            <option value="weekly">Semanal</option>
+                            <option value="monthly">Mensal</option>
+                            <option value="custom">Personalizado</option>
+                        </select>
+                        <input type="date" id="startDate">
+                        <input type="date" id="endDate">
+                        <button class="btn-primary" id="generateReportBtn">📊 Gerar Relatório</button>
+                    </div>
+                </div>
+                <div class="reports-container">
+                    <div class="report-card">
+                        <h3>📈 Estatísticas de Temperatura</h3>
+                        <div id="tempStats" class="stats">Selecione um período e clique em "Gerar Relatório"</div>
+                    </div>
+                    <div class="report-card">
+                        <h3>💧 Estatísticas de Umidade</h3>
+                        <div id="humidityStats" class="stats">Selecione um período e clique em "Gerar Relatório"</div>
+                    </div>
+                    <div class="report-card full-width">
+                        <h3>📋 Relatório Detalhado</h3>
+                        <div id="detailedReport" class="stats">Os dados do relatório aparecerão aqui</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backup Page -->
+            <div id="backup-page" class="page">
+                <div class="page-header">
+                    <h2>Backup do Sistema</h2>
+                </div>
+                <div class="backup-container">
+                    <div class="backup-card">
+                        <h3>💾 Backup Manual</h3>
+                        <p>Faça backup completo dos dados do sistema</p>
+                        <button class="btn-primary" id="backupNowBtn">🔄 Fazer Backup Agora</button>
+                        <div class="backup-status" id="backupStatus">Pronto para backup</div>
+                    </div>
+                    
+                    <div class="backup-card">
+                        <h3>📅 Backup Agendado</h3>
+                        <p>Configure backups automáticos</p>
+                        <div class="form-group">
+                            <label>Frequência:</label>
+                            <select id="backupSchedule">
+                                <option value="disabled">Desativado</option>
+                                <option value="daily">Diário</option>
+                                <option value="weekly">Semanal</option>
+                                <option value="monthly">Mensal</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Horário:</label>
+                            <input type="time" id="backupTime" value="02:00">
+                        </div>
+                        <button class="btn-secondary" id="saveScheduleBtn">💾 Salvar Agendamento</button>
+                        <div class="backup-status" id="scheduleStatus"></div>
+                    </div>
+
+                    <div class="backup-card">
+                        <h3>📦 Backups Realizados</h3>
+                        <div id="backupList" class="backup-list">
+                            <div class="no-data">Nenhum backup realizado ainda</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div id="settings-page" class="page">
+                <div class="page-header">
+                    <h2>Configurações do Sistema</h2>
+                </div>
+                <div class="settings-container">
+                    <div class="setting-group">
+                        <h3>🔔 Notificações</h3>
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox" id="notifyTemp" checked> Alertas de temperatura
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox" id="notifyHumidity" checked> Alertas de umidade
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <label>Limite máximo de temperatura (°C):</label>
+                            <input type="number" id="maxTempThreshold" value="30" min="0" max="100">
+                        </div>
+                        <div class="setting-item">
+                            <label>Limite mínimo de temperatura (°C):</label>
+                            <input type="number" id="minTempThreshold" value="15" min="-10" max="50">
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <h3>🎨 Aparência</h3>
+                        <div class="setting-item">
+                            <label>Tema:</label>
+                            <select id="themeSelect">
+                                <option value="light">Claro</option>
+                                <option value="dark">Escuro</option>
+                                <option value="auto">Automático</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox" id="compactMode"> Modo compacto
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <h3>🔒 Segurança</h3>
+                        <div class="setting-item">
+                            <button class="btn-primary" id="changePasswordBtn">🔑 Alterar Senha</button>
+                        </div>
+                        <div class="setting-item">
+                            <label>Tempo de sessão:</label>
+                            <select id="sessionTimeout">
+                                <option value="1">1 hora</option>
+                                <option value="4">4 horas</option>
+                                <option value="8" selected>8 horas</option>
+                                <option value="24">24 horas</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setting-actions">
+                        <button class="btn-primary" id="saveSettingsBtn">💾 Salvar Configurações</button>
+                        <button class="btn-secondary" id="resetSettingsBtn">🔄 Restaurar Padrões</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <button type="button" class="close-btn" onclick="closeModal('userModal')">&times;</button>
+            <h3 id="userModalTitle">Adicionar Usuário</h3>
+            <form id="userForm">
+                <input type="hidden" id="userId">
+                <div class="form-group">
+                    <label>Nome:</label>
+                    <input type="text" id="userNameInput" required>
+                </div>
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="userEmailInput" required>
+                </div>
+                <div class="form-group">
+                    <label>Senha:</label>
+                    <input type="password" id="userPasswordInput">
+                    <small>Deixe em branco para manter a atual</small>
+                </div>
+                <div class="form-group">
+                    <label>Perfil:</label>
+                    <select id="userRoleInput" required>
+                        <option value="operador">Operador</option>
+                        <option value="admin">Administrador</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="userActiveInput" checked> Usuário ativo
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('userModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="siloModal" class="modal">
+        <div class="modal-content">
+            <button type="button" class="close-btn" onclick="closeModal('siloModal')">&times;</button>
+            <h3 id="siloModalTitle">Adicionar Silo</h3>
+            <form id="siloForm">
+                <input type="hidden" id="siloId">
+                <div class="form-group">
+                    <label>Nome do Silo:</label>
+                    <input type="text" id="siloNameInput" required>
+                </div>
+                <div class="form-group">
+                    <label>Capacidade (toneladas):</label>
+                    <input type="number" id="siloCapacityInput" step="0.1" required>
+                </div>
+                <div class="form-group">
+                    <label>ID do Sensor:</label>
+                    <input type="text" id="siloSensorIdInput">
+                </div>
+                <div class="form-group">
+                    <label>Localização:</label>
+                    <input type="text" id="siloLocationInput">
+                </div>
+                <div class="form-group">
+                    <label>Descrição:</label>
+                    <textarea id="siloDescriptionInput" rows="3"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('siloModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <button type="button" class="close-btn" onclick="closeModal('passwordModal')">&times;</button>
+            <h3>🔑 Alterar Senha</h3>
+            <form id="passwordForm">
+                <div class="form-group">
+                    <label>Senha Atual:</label>
+                    <input type="password" id="currentPassword" required>
+                </div>
+                <div class="form-group">
+                    <label>Nova Senha:</label>
+                    <input type="password" id="newPassword" required minlength="6">
+                    <small>A senha deve ter pelo menos 6 caracteres</small>
+                </div>
+                <div class="form-group">
+                    <label>Confirmar Nova Senha:</label>
+                    <input type="password" id="confirmPassword" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('passwordModal')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Alterar Senha</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>
